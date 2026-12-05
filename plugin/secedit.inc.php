@@ -38,6 +38,38 @@ define('PLUGIN_SECEDIT_ENABLE_ON_KEITAI_PROFILE', true);
 define('PLUGIN_SECEDIT_FREEZE_REGEX', '/^(?:#freeze(?!\w)\s*)+/im');
 define('PLUGIN_SECEDIT_PAGE', $vars['page']);
 
+function plugin_secedit_autoload()
+{
+	global $vars, $head_tags;
+
+	if (PKWK_READONLY) return;
+	if (! PLUGIN_SECEDIT_ENABLE_ON_KEITAI_PROFILE && UA_PROFILE === 'keitai') return;
+	if (! isset($vars['cmd']) || $vars['cmd'] !== 'read') return;
+	
+	$page = isset($vars['page']) ? $vars['page'] : '';
+	if ($page === '' || ! is_page($page)) return;
+	if (! check_editable($page, false, false)) return;
+
+	$link  = get_script_uri() . '?cmd=secedit&amp;page=' . rawurlencode($page) . '&amp;id=#';
+	$link .= PLUGIN_SECEDIT_LEVEL ? '&amp;level=true' : '';
+	$link  = json_encode(str_replace(
+		array('$1', '$2', '$3', '$4'),
+		array('', '', $link, ''),
+		PLUGIN_SECEDIT_LINK_STYLE), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
+	$head_tags[] = <<<EOD
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+	var sel = 'h2[id^="content_1_"],h3[id^="content_1_"],h4[id^="content_1_"]';
+	document.querySelectorAll(sel).forEach(function (h) {
+		var id = Number(h.id.slice(10)) + 1;
+		h.insertAdjacentHTML('beforeend', $link.replace('id=#', 'id=' + id));
+	});
+});
+</script>
+EOD;
+}
+
 function plugin_secedit_action()
 {
 	global $post;
