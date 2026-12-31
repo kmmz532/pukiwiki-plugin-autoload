@@ -240,9 +240,18 @@ function get_plugin_autoload_cache()
 	if (!$lines) return array();
 	$names = array();
 	foreach ($lines as $line) {
-		list ($time, $name) = explode("\t", rtrim($line));
+		$parts = explode("\t", rtrim($line), 2);
+		if (count($parts) !== 2) return FALSE;
+		list ($time, $name) = $parts;
+
+		// Treat malformed or unsafe cache entries as a stale cache. Never
+		// use an unchecked name to build a path under PLUGIN_DIR.
+		if (! ctype_digit($time) || ! preg_match('/^\\w{1,64}$/', $name)) {
+			return FALSE;
+		}
+
 		$file = PLUGIN_DIR . $name . '.inc.php';
-		if (! file_exists($file) || filemtime($file) != $time) return FALSE;
+		if (! file_exists($file) || filemtime($file) != (int)$time) return FALSE;
 		$names[] = $name;
 	}
 	return $names;
